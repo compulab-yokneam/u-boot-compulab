@@ -149,7 +149,11 @@ static bool initialize_ddr(const struct lpddr4_desc* ddr_desc) {
 	}
 	else
 	{
-		printf("DDRINFO: applied cfg: %s %dMB @ %d MHz\n", ddr_desc->name, ddr_desc->size, ddr_desc->timing->fsp_table[0]);
+		printf("DDRINFO: applied cfg: %s %dMB @ %d MHz", ddr_desc->name,
+		       ddr_desc->size, ddr_desc->timing->fsp_table[0]);
+		if (ddr_desc != &lpddr4_array[0])
+			printf(" (id=0x%08x subind=0x%x)", ddr_desc->id, ddr_desc->subind);
+		putc('\n');
 		return true;
 	}
 }
