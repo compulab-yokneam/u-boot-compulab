@@ -111,9 +111,6 @@
 	pmic@25 {
 		compatible = "nxp,pca9451a";
 		reg = <0x25>;
-		pinctrl-names = "default";
-		pinctrl-0 = <&pinctrl_pmic>;
-		gpio_intr = <&gpio1 24 GPIO_ACTIVE_LOW>;
 
 		regulators {
 			buck1: BUCK1 {
@@ -396,12 +393,6 @@
 			MX93_PAD_SD2_DATA2__USDHC2_DATA2	0x13fe
 			MX93_PAD_SD2_DATA3__USDHC2_DATA3	0x13fe
 			MX93_PAD_SD2_VSELECT__USDHC2_VSELECT	0x51e
-		>;
-	};
-
-	pinctrl_pmic: pmicirq {
-		fsl,pins = <
-			MX93_PAD_GPIO_IO24__GPIO2_IO24			0x31e
 		>;
 	};
 };
