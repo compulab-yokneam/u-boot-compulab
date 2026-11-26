@@ -9,7 +9,7 @@
  */
 
 #include <linux/kernel.h>
-#include <asm/arch/ddr.h>
+#include "timing-shared.h"
 
 struct dram_cfg_param ddr_ddrc_cfg[] = {
 	/** Initialize DDRC registers **/
@@ -114,7 +114,7 @@ struct dram_cfg_param ddr_ddrphy_cfg[] = {
 };
 
 /* ddr phy trained csr */
-struct dram_cfg_param ddr_ddrphy_trained_csr[] = {
+struct dram_cfg_param imx93_ddrphy_trained_csr_719[] = {
 	{ 0x200b2, 0x0 },
 	{ 0x1200b2, 0x0 },
 	{ 0x2200b2, 0x0 },
@@ -835,6 +835,8 @@ struct dram_cfg_param ddr_ddrphy_trained_csr[] = {
 	{ 0x13730, 0x0 },
 	{ 0x13830, 0x0 },
 };
+_Static_assert(ARRAY_SIZE(imx93_ddrphy_trained_csr_719) ==
+	       IMX93_DDRPHY_LEGACY_CSR_COUNT, "DDR PHY CSR count");
 /* P0 message block paremeter for training firmware */
 struct dram_cfg_param ddr_fsp0_cfg[] = {
 	{ 0xd0000, 0x0 },
@@ -1479,8 +1481,8 @@ struct dram_timing_info lp4x_timing = {
 	.ddrphy_cfg_num = ARRAY_SIZE(ddr_ddrphy_cfg),
 	.fsp_msg = ddr_dram_fsp_msg,
 	.fsp_msg_num = ARRAY_SIZE(ddr_dram_fsp_msg),
-	.ddrphy_trained_csr = ddr_ddrphy_trained_csr,
-	.ddrphy_trained_csr_num = ARRAY_SIZE(ddr_ddrphy_trained_csr),
+	.ddrphy_trained_csr = imx93_ddrphy_trained_csr_719,
+	.ddrphy_trained_csr_num = IMX93_DDRPHY_LEGACY_CSR_COUNT,
 	.ddrphy_pie = ddr_phy_pie,
 	.ddrphy_pie_num = ARRAY_SIZE(ddr_phy_pie),
 	.fsp_table = { 3733, },

@@ -4,6 +4,9 @@
 #include <stddef.h>
 #define SHARED_DDR_INFO 0x20490000
 
+#define SAMSUNG_DDR_ID	0x01061010
+#define SAMSUNG_1G_DDR_SUBIND	0x5
+
 #define DDR_CTL_BASE			0x4E300000
 #define REG_DDR_SDRAM_MD_CNTL_2 	      (DDR_CTL_BASE + 0x270)
 #define REG_DDR_SDRAM_MD_CNTL			(DDR_CTL_BASE + 0x120)
@@ -15,6 +18,8 @@
 extern struct dram_timing_info dram_timing;
 extern struct dram_timing_info dram_timing_for_samsung_2G;
 extern struct dram_timing_info lp4x_timing;
+extern struct dram_timing_info lp4_timing_micron_ff060018;
+extern struct dram_timing_info lp4_timing_samsung_01061010_5;
 #endif
 #endif
 
@@ -57,7 +62,7 @@ static const struct lpddr4_desc lpddr4_array[] = {
 	},
 	{.name = "Micron",	.id = 0xff060018, .subind = 0x1, .size = 2048, .count = 1,
 #ifdef CONFIG_SPL_BUILD
-	.timing = &lp4x_timing
+	.timing = &lp4_timing_micron_ff060018
 #endif
 	},
 	{.name = "Micron",	.id = 0xff070018, .subind = 0x1, .size = 2048, .count = 1,
@@ -65,12 +70,12 @@ static const struct lpddr4_desc lpddr4_array[] = {
 	.timing = &lp4x_timing
 #endif
 	},
-	{.name = "Samsung",	.id = 0x01061010, .subind = 0x2, .size = 2048, .count = 1,
+	{.name = "Samsung",	.id = SAMSUNG_DDR_ID, .subind = 0x2, .size = 2048, .count = 1,
 #ifdef CONFIG_SPL_BUILD
 	.timing = &dram_timing_for_samsung_2G
 #endif
 	},
-	{.name = "Samsung",	.id = 0x01061010, .subind = 0x5, .size = 1024, .count = 1,
+	{.name = "Samsung",	.id = SAMSUNG_DDR_ID, .subind = SAMSUNG_1G_DDR_SUBIND, .size = 1024, .count = 1,
 #ifdef CONFIG_SPL_BUILD
 	.timing = &lp4x_timing
 #endif

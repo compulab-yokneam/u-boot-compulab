@@ -21,6 +21,10 @@
 #define DDRINFO_SRC_GPR_SUBIND	2
 #define SRC_DDRC_SW_CTRL		0x44461020
 #define SRC_DDRPHY_SINGLE_RESET_SW_CTRL	0x44461424
+#define IMX93_DDR_ND_MAX_MT_S	2880
+
+u32 cl_eeprom_get_ddrinfo(void);
+u8 cl_eeprom_get_subind(void);
 
 static u32 src_gpr_get(u32 index) {
 	struct src_general_regs *src = (struct src_general_regs *)SRC_GLOBAL_RBASE;
@@ -141,21 +145,27 @@ static inline void share_ddr_info_on_ocram(void) {
 #endif
 }
 
-static bool initialize_ddr(const struct lpddr4_desc* ddr_desc) {
-	if (ddr_init(ddr_desc->timing))
-	{
-		printf("DDRINFO: failed applying cfg: %s %dMB @ %d MHz\n", ddr_desc->name, ddr_desc->size, ddr_desc->timing->fsp_table[0]);
+static bool initialize_ddr(const struct lpddr4_desc *ddr_desc,
+			   struct dram_timing_info *timing)
+{
+	unsigned int boot_rate = timing->fsp_msg[0].drate;
+
+	if (boot_rate > IMX93_DDR_ND_MAX_MT_S &&
+	    !is_voltage_mode(VOLT_OVER_DRIVE))
+		panic("DDRINFO: %u MT/s requires i.MX93 Over Drive", boot_rate);
+
+	if (ddr_init(timing)) {
+		printf("DDRINFO: failed applying cfg: %s %dMB @ %d MHz\n",
+		       ddr_desc->name, ddr_desc->size, timing->fsp_table[0]);
 		return false;
 	}
-	else
-	{
-		printf("DDRINFO: applied cfg: %s %dMB @ %d MHz", ddr_desc->name,
-		       ddr_desc->size, ddr_desc->timing->fsp_table[0]);
-		if (ddr_desc != &lpddr4_array[0])
-			printf(" (id=0x%08x subind=0x%x)", ddr_desc->id, ddr_desc->subind);
-		putc('\n');
-		return true;
-	}
+
+	printf("DDRINFO: applied cfg: %s %dMB @ %d MHz", ddr_desc->name,
+	       ddr_desc->size, timing->fsp_table[0]);
+	if (ddr_desc != &lpddr4_array[0])
+		printf(" (id 0x%08x subind 0x%x)", ddr_desc->id, ddr_desc->subind);
+	putc('\n');
+	return true;
 }
 
 static const struct lpddr4_desc* get_ddr_desc(unsigned char i) {
@@ -201,7 +211,21 @@ static void reset_ddr_mix(void)
 	udelay(10);
 }
 
-void spl_dram_init(void) {
+static const struct lpddr4_desc *initialize_samsung_1g(void)
+{
+	const struct lpddr4_desc *desc;
+
+	desc = get_ddr_desc(get_valid_ddr_timing_index(SAMSUNG_DDR_ID,
+						      SAMSUNG_1G_DDR_SUBIND));
+	if (!initialize_ddr(desc, &lp4_timing_samsung_01061010_5) ||
+	    lpddr4_get_mr() != SAMSUNG_DDR_ID)
+		panic("DDRINFO: Samsung 1 GiB training or ID check failed");
+
+	return desc;
+}
+
+static const struct lpddr4_desc *initialize_legacy_ddr(void)
+{
 	const struct lpddr4_desc* ddr_desc;
 	u32 ddr_info = src_gpr_get(DDRINFO_SRC_GPR_DDRINFO);
 	unsigned char subind = src_gpr_get(DDRINFO_SRC_GPR_SUBIND);
@@ -209,9 +233,8 @@ void spl_dram_init(void) {
 	if (i == 0) {
 		printf("DDRINFO: set dummy cfg to enable reading mr[5-8]\n");
 	}
-	lpddr4_data_get(SPL_TCM_DATA);
 	ddr_desc = get_ddr_desc(i);
-	if (initialize_ddr(ddr_desc) == false) {
+	if (!initialize_ddr(ddr_desc, ddr_desc->timing)) {
 		write_subind_to_src_gpr(get_next_subind(ddr_info, subind));
 		reset_cpu();
 	}
@@ -224,11 +247,30 @@ void spl_dram_init(void) {
 
 		reset_ddr_mix();
 		ddr_desc = get_ddr_desc(i);
-		if (!initialize_ddr(ddr_desc)) {
+		if (!initialize_ddr(ddr_desc, ddr_desc->timing)) {
 			printf("DDRINFO: detected timing initialization failed\n");
 			reset_cpu();
 		}
 	}
+	return ddr_desc;
+}
+
+void spl_dram_init(void)
+{
+	const struct lpddr4_desc *ddr_desc;
+
+	lpddr4_data_get(SPL_TCM_DATA);
+
+	/*
+	 * The two Samsung geometries share an MR ID. Use the EEPROM to
+	 * select the 1 GiB LPDDR4 timing before training.
+	 */
+	if (cl_eeprom_get_ddrinfo() == SAMSUNG_DDR_ID &&
+	    cl_eeprom_get_subind() == SAMSUNG_1G_DDR_SUBIND)
+		ddr_desc = initialize_samsung_1g();
+	else
+		ddr_desc = initialize_legacy_ddr();
+
 	spl_tcm_data.size = ddr_desc->size;
 	share_ddr_info_on_ocram();
 }
