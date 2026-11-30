@@ -115,18 +115,16 @@ static const char *cl_imx93_detect_platform(void)
 	}
 
 	cl_eeprom_read_som_name(product);
+    printf("Platform: %s\n", product);
 	if (!strncasecmp(product, "UCM", 3)) {
-		printf("Platform: UCM-i.MX93 (EEPROM: %s)\n", product);
 		return "ucm-imx93";
 	}
 
 	if (!strncasecmp(product, "MCM", 3)) {
-		printf("Platform: MCM-i.MX93 (EEPROM: %s)\n", product);
 		return "mcm-imx93";
 	}
 
-	printf("WARN: unknown i.MX93 module EEPROM product '%s'; "
-	       "defaulting to UCM-i.MX93\n", product);
+	printf("WARN: unknown product '%s'; defaulting to UCM-i.MX93\n", product);
 	printf("WARN: use 'setenv platform mcm-imx93' to override\n");
 	return "ucm-imx93";
 }
