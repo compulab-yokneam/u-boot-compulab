@@ -125,7 +125,11 @@ static const char *cl_imx93_detect_platform(void)
 	}
 
 	printf("WARN: unknown product '%s'; defaulting to UCM-i.MX93\n", product);
-	printf("WARN: use 'setenv platform mcm-imx93' to override\n");
+	puts("WARN: for an SBC-MCM93, run these commands before booting:\n"
+	     "      setenv platform_detected mcm-imx93\n"
+	     "      setenv fdtfile sbc-mcm-imx93.dtb\n"
+	     "WARN: to keep the override, save it during a normal storage boot:\n"
+	     "      setenv platform mcm-imx93; saveenv\n");
 	return "ucm-imx93";
 }
 
