@@ -67,6 +67,7 @@
 	"kernel_addr_r=" __stringify(CONFIG_SYS_LOAD_ADDR) "\0" \
 	"bsp_script=boot.scr\0" \
 	"image=Image\0" \
+	"fitaddr=0x48000000\0" \
 	"splashimage=0x50000000\0" \
 	SERIAL_CONSOLE "\0" \
 	"fdt_addr_r=0x43000000\0"			\
@@ -134,6 +135,32 @@
 		"ulrunbootscript=echo Running bootscript from ${iface} ${dev}:${part} ...; " \
 				"source ${scriptaddr}\0" \
 		"ulimage=echo loading ${image}; load ${iface} ${dev}:${part} ${loadaddr} ${image}\0" \
+		"ulfitimage=echo loading ${fitimage}; " \
+			"load ${iface} ${dev}:${part} ${fitaddr} ${fitimage}\0" \
+		"fitboot=if env exists fdtfile; then " \
+			"setenv fitconf \"conf-${fdtfile}\"; " \
+			"for fitoverlay in ${fdtofile}; do " \
+				"setenv fitconf \"${fitconf}#conf-${fitoverlay}\"; " \
+			"done; " \
+			"setenv fit_saved_fdt_high; " \
+			"if env exists fdt_high; then " \
+				"setenv fit_saved_fdt_high \"${fdt_high}\"; " \
+			"fi; " \
+			"setenv fdt_high ${fitaddr}; " \
+			"if bootm \"${fitaddr}#${fitconf}\"; then " \
+				"if env exists fit_saved_fdt_high; then " \
+					"setenv fdt_high \"${fit_saved_fdt_high}\"; " \
+				"else setenv fdt_high; fi; " \
+				"setenv fit_saved_fdt_high; " \
+			"else " \
+				"if env exists fit_saved_fdt_high; then " \
+					"setenv fdt_high \"${fit_saved_fdt_high}\"; " \
+				"else setenv fdt_high; fi; " \
+				"setenv fit_saved_fdt_high; false; " \
+			"fi; " \
+		"else " \
+			"echo ERROR: fdtfile is required for FIT boot; false; " \
+		"fi;\0" \
 		"ulfdto=setenv fdto1file; for fdto1file in ${fdtofile}; do "\
 			    "echo loading ${fdto1file}; "\
 			    "load ${iface} ${dev}:${part} ${fdto_addr_r} ${fdto1file} "\
@@ -155,15 +182,21 @@
 			"echo Running ${src} ...; " \
 			"run ${src}; " \
 			"env exist boot_opt && env exists bootargs && setenv bootargs ${bootargs} ${boot_opt}; " \
-			"if run ulbootscript; then " \
-				"run ulrunbootscript; " \
-			"fi; " \
-			"if run ulimage; then " \
-				"if run ulfdt; then " \
-					"booti ${loadaddr} - ${fdt_addr_r}; " \
-				"else " \
-					"if test ${boot_fdt} != yes; then " \
-						"booti ${loadaddr}; " \
+			"if env exists fitimage; then " \
+				"if run ulfitimage; then " \
+					"run fitboot; " \
+				"fi; " \
+			"else " \
+				"if run ulbootscript; then " \
+					"run ulrunbootscript; " \
+				"fi; " \
+				"if run ulimage; then " \
+					"if run ulfdt; then " \
+						"booti ${loadaddr} - ${fdt_addr_r}; " \
+					"else " \
+						"if test ${boot_fdt} != yes; then " \
+							"booti ${loadaddr}; " \
+						"fi; " \
 					"fi; " \
 				"fi; " \
 			"fi; " \

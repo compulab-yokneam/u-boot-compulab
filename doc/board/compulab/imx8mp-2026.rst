@@ -90,6 +90,57 @@ Do not reuse a configured 2023.04 output directory. The port uses the
 The Falcon configurations use ``CONFIG_SPL_PAYLOAD_ARGS_ADDR`` for the
 kernel arguments/device-tree load address.
 
+FIT boot with the BSP loader
+---------------------------
+
+Define ``fitimage`` as the FIT filename to select FIT boot through
+``bsp_bootcmd``. For example, with ``fitImage`` on the boot partition::
+
+    setenv fitimage fitImage
+    run bsp_bootcmd
+
+The loader follows ``bootlist`` and retains each source's root filesystem,
+console and ``boot_opt`` settings. Within ``bsp_bootcmd``, FIT boot takes
+priority over ``boot.scr``.
+It loads the FIT at ``fitaddr`` (default ``0x48000000``), then selects
+``conf-${fdtfile}`` as its base configuration and appends
+``#conf-<overlay>`` for every filename in ``fdtofile``, in list order.
+The FIT must contain those configurations and their DTB/DTBO payloads.
+Only the FIT file is loaded from storage; ``bootm`` extracts its kernel
+and device trees and applies the overlays. A failed FIT load advances to
+the next boot source.
+
+FIT overlay processing creates a merged device tree in allocated memory.
+The loader temporarily sets ``fdt_high`` to ``fitaddr`` so ``bootm`` relocates
+that tree into available memory below the FIT buffer. Keeping the legacy
+``fdt_high=0xffffffffffffffff`` setting would try to reserve the allocated
+tree in place and can fail with ``Failed to reserve memory for fdt``.
+If ``bootm`` returns, the loader restores the previous ``fdt_high`` value.
+For a bootloader containing the earlier FIT helper, test relocation with::
+
+    setenv fdt_high 0x48000000
+    run bsp_bootcmd
+
+The common configuration allows up to 64 MiB of decompressed kernel data
+through ``CONFIG_SYS_BOOTM_LEN``. This is a build-time limit; setting the
+environment variable ``bootm_size`` does not change it.
+
+When upgrading a board with a saved environment, refresh the loader commands
+and FIT address from the new defaults before enabling this option::
+
+    env default -f bsp_bootcmd ulfitimage fitboot fitaddr
+    setenv fitimage fitImage
+    run bsp_bootcmd
+
+This selective reset retains ``fdtfile``, ``fdtofile`` and the configured boot
+sources. Delete ``fitimage`` to select the normal Image/DTB/overlay path::
+
+    setenv fitimage
+
+Use ``saveenv`` to persist the selected mode when required.
+If ``bootcmd`` runs another loader first, invoke ``bsp_bootcmd`` directly
+or select it as ``bootcmd`` to use this option for automatic boot.
+
 HAB
 ---
 
@@ -133,8 +184,20 @@ Host-side DDR checks can be run with::
     python3 test/compulab/test_ddr_compact.py
     python3 test/compulab/test_ddr_compact_phy.py
 
-These verify the generated compact tables, register traces, expanded saved
-timing layout and PHY identification/training paths. Cross-compilation
+The BSP loader scripts can be checked with a compiled board environment
+and a host sandbox build::
+
+    make O=build-mcm ARCH=arm CROSS_COMPILE=aarch64-linux-gnu- u-boot-initial-env
+    python3 test/compulab/test_bsp_fit_boot.py \
+        --sandbox build-sandbox/u-boot --env build-mcm/u-boot-initial-env
+
+These loader checks run the compiled environment scripts in U-Boot's shell
+with storage and OS entry commands replaced by trace markers. They cover
+FIT selection and overlay ordering, failed loads and boot-source fallback,
+and the legacy Image path; they do not boot a kernel.
+
+The DDR checks verify the generated compact tables, register traces,
+expanded saved timing layout and PHY identification/training paths. Cross-compilation
 checks do not replace hardware validation. Cold/warm boot, every required
 DRAM population, storage, Ethernet, USB, display handoff and Falcon boot
 need testing on their respective boards. A HAB-enabled image also requires
