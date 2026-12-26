@@ -144,19 +144,50 @@ or select it as ``bootcmd`` to use this option for automatic boot.
 HAB
 ---
 
-The inherited NXP binman description wraps SPL and FIT in
-``nxp-imx8mcst`` entries when ``CONFIG_IMX_HAB`` is enabled. That build path
-invokes CST and needs its executable, SRK table, certificates and private
-keys. Follow ``doc/imx/habv4/guides/mx8m_spl_secure_boot.txt`` for the
-signing tool configuration. The old external-FIT post-processing procedure
-is not interchangeable with this layout.
+The branch contains the SPL embedded-FIT authentication hook and the
+``bootm`` selected-image authentication fix. No Yocto source patches are
+required. Enable this layout by merging ``hab.config`` after the board
+fragment. It selects HABv4 authentication of the binman container rather
+than the separate SPL FIT signature/header-signature paths.
 
-HAB signing and the compatibility of the existing SPL authentication hooks
-and configuration options require separate validation. In particular,
-``CONFIG_IMX_SPL_FIT_FDT_SIGNATURE`` selects a legacy, separate FIT-header
-signature path and must not be assumed compatible with NXP's embedded-FIT
-CST layout. Unsigned build validation does not establish secure-boot support.
-Private keys and signed production images are not included in this port.
+The inherited NXP binman description wraps SPL/DDR and the U-Boot FIT in
+``nxp-imx8mcst`` entries. Binman invokes CST and needs its executable, SRK
+table, certificates and private keys. For a standalone build, prepare an
+identity using CompuLab ``cst-tools`` and then run, for example::
+
+    tools=/absolute/path/to/cst-tools
+    identity=/absolute/path/to/signing/hab-identity
+    out=/absolute/path/to/build-mcm-hab
+    "$tools/compulab-hab" --identity "$identity" prepare \
+        "$out/hab.env" "$out/hab-tools"
+    . "$out/hab.env"
+    make O="$out" ARCH=arm CROSS_COMPILE=aarch64-linux-gnu- \
+        compulab-imx8mp_defconfig mcm-imx8pv2.config hab.config
+    make O="$out" ARCH=arm CROSS_COMPILE=aarch64-linux-gnu- -j8 flash.bin
+    "$tools/compulab-hab" check-bootloader "$out"
+    "$tools/compulab-hab" export-layout "$out" "$out/hab-layout"
+    "$tools/compulab-hab" --identity "$identity" flash \
+        "$out/flash.bin" "$out/flash.bin.signed" "$out/hab-layout"
+
+Replace the target fragment and compiler prefix for the host and board.
+The initial ``flash.bin`` is already signed by binman. Keep its matching
+``hab-layout`` with it to re-sign the container outside the build directory,
+including with another identity. A plain non-HAB container cannot be made
+compatible simply by appending a signature. Private keys are not included
+in this repository or copied into the container or exported layout.
+
+For a HAB-signed Linux FIT, ``bootm`` authenticates the buffer selected by
+its argument before processing the kernel and device trees. Explicit
+addresses, ``addr#configuration`` overlay chains and ``addr:subimage``
+arguments use the same address selection as the normal FIT loader.
+``fitaddr`` may therefore differ from the legacy ``loadaddr``. Load signed
+images at the addresses used when signing them.
+
+HAB remains permissive on open devices. Inspect ``hab_status`` and validate
+authentication with the intended identity and security state on hardware;
+a successful open-device boot does not establish closed-device enforcement.
+Follow the NXP HABv4 documentation for device provisioning. The old
+external-FIT post-processing layout is not interchangeable with this one.
 
 Validation
 ----------
