@@ -192,12 +192,14 @@ int do_bootm(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 	}
 
 #else
+	ulong addr = genimg_get_kernel_addr(argc ? argv[0] : NULL);
 
-	switch (genimg_get_format((const void *)image_load_addr)) {
+	/* Authenticate the same image that normal bootm processing selects. */
+	switch (genimg_get_format((const void *)addr)) {
 #if defined(CONFIG_LEGACY_IMAGE_FORMAT)
 	case IMAGE_FORMAT_LEGACY:
-		if (authenticate_image(image_load_addr,
-			image_get_image_size((struct legacy_img_hdr *)image_load_addr)) != 0) {
+		if (authenticate_image(addr,
+				       image_get_image_size((struct legacy_img_hdr *)addr)) != 0) {
 			printf("Authenticate uImage Fail, Please check\n");
 			return 1;
 		}
@@ -210,8 +212,8 @@ int do_bootm(struct cmd_tbl *cmdtp, int flag, int argc, char *const argv[])
 #endif
 #ifdef CONFIG_FIT
 	case IMAGE_FORMAT_FIT:
-		if (authenticate_image(image_load_addr,
-			fit_get_size((void *)image_load_addr)) != 0) {
+		if (authenticate_image(addr,
+				       fit_get_size((void *)addr)) != 0) {
 			printf("Authenticate FIT image Fail, Please check\n");
 			return 1;
 		}
