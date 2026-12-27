@@ -41,6 +41,8 @@ extern const struct dram_compact_table compact_ddr_ddrc_cfg_12;
 
 extern const struct dram_compact_table compact_ddr_ddrc_cfg_13;
 
+extern const struct dram_compact_table compact_ddr_ddrc_cfg_14;
+
 extern const struct dram_compact_table compact_ddr_ddrphy_cfg_0;
 
 extern const struct dram_compact_table compact_ddr_ddrphy_cfg_1;

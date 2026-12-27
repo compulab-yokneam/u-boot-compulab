@@ -26,6 +26,7 @@ extern const struct dram_compact_timing ucm_dram_timing_ff060018;
 extern const struct dram_compact_timing ucm_dram_timing_ff070018_8G;
 extern const struct dram_compact_timing ucm_dram_timing_13000518_4G;
 extern const struct dram_compact_timing ucm_dram_timing_13000518_8G;
+extern const struct dram_compact_timing ucm_dram_timing_winbond_1G;
 #endif
 
 void spl_dram_init(void);
@@ -187,6 +188,11 @@ static const struct lpddr4_desc lpddr4_array[] = {
 	{ .name = "Samsung",	.id = 0x01060008, .subind = 0x1, .size = 1024, .count = 1,
 #ifdef CONFIG_SPL_BUILD
 		.timing = &ucm_dram_timing_01061010_1G_4000
+#endif
+	},
+	{ .name = "Winbond",	.id = 0x8000008, .subind = 0x1, .size = 1024, .count = 1,
+#ifdef CONFIG_SPL_BUILD
+		.timing = &ucm_dram_timing_winbond_1G
 #endif
 	},
 #endif /* CONFIG_DRAM_D1 */
