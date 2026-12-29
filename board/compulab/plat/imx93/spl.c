@@ -169,6 +169,13 @@ int power_init_board(void)
 
 	/* I2C_LT_EN*/
 	pmic_reg_write(dev, 0xa, 0x3);
+
+	/* Keep the ADC reference supply in PWM mode at light load. */
+	ret = pmic_clrsetbits(dev, PCA9450_BUCK5CTRL,
+			      PCA9450_BUCK5_FPWM_MASK, PCA9450_BUCK5_FPWM_MASK);
+	if (ret)
+		printf("WARN: Failed to force BUCK5 PWM: %d\n", ret);
+
 	return 0;
 }
 #endif
